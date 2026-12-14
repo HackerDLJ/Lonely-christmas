@@ -250,7 +250,7 @@ function nowT() {
 
 /* ---------- sound: written by sound.js, played from memory; the music file sits under it ---------- */
 var snd = { ready: false, L: null, R: null, events: [], always: [], ctx: null, buf: null, src: null, at: 0, ctxAt: 0, ms: 0 };
-var musicOn = !saver, bg = new Audio(); bg.loop = true; bg.volume = 0.12; bg.preload = 'none';
+var musicOn = !saver, bg = new Audio(); bg.loop = true; bg.volume = 0.20; bg.preload = 'none';
 var bgSet = false;
 function audioStart() {
   if (!snd.ready || !st.playing) return;
