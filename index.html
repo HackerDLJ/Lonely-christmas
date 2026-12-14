@@ -86,7 +86,7 @@ body.full header{display:none}
 #note,#fallback{display:none;padding:10px 14px;color:var(--mut);font-size:12.5px;line-height:1.5;border-top:1px solid var(--line)}
 #note a,#fallback a{color:var(--acc)}
 #fallback{position:absolute;left:0;right:0;bottom:44px;background:rgba(14,16,19,.94);color:var(--fg)}
-header .lnk+.lnk{margin-left:8px}
+#cap{position:absolute;left:0;right:0;bottom:56px;text-align:center;font:italic 15px Georgia,serif;color:#dfe6f5;letter-spacing:.04em;text-shadow:0 1px 6px #000;opacity:0;transition:opacity 1.2s;pointer-events:none}#cap.on{opacity:.9}
 @media (max-width:860px){#cmds{display:none}}
 </style>
 </head>
@@ -98,6 +98,7 @@ header .lnk+.lnk{margin-left:8px}
   <section class="card" id="stageWrap">
     <div id="stage"><canvas id="cv" width="1080" height="1200" title="click: play / pause · double-click: full screen"></canvas></div>
     <div id="fallback">This is taking long on your connection or phone. <a href="video.html">Open the video version</a>, it starts right away.</div>
+    <div id="cap">she left.</div>
     <div id="prog"><i id="progBar"></i></div>
     <div id="info">
       <button class="pri sm" id="bPlay" disabled>Play</button>
@@ -303,6 +304,8 @@ function tick() {
   if (!eng.ready) return;
   var t = nowT(), want = Math.min(TOTAL - 1, Math.floor(t * FPS));
   if (st.playing && want !== lastReq) { if (request(want)) lastReq = want; }
+  var tv = t >= 13.2 ? 0.07 : 0.20; bg.volume = Math.abs(bg.volume - tv) < 0.004 ? tv : bg.volume + (tv > bg.volume ? 0.002 : -0.002);   // once she is gone the music sinks, so the silence is felt
+  $('cap').className = st.playing && t >= 13.6 && t < 28.6 ? 'on' : '';
   $('progBar').style.width = (t / DUR * 100) + '%';
   if (cur === 'sound.js') { soundHits(t); applyRan(); }
   if (st.playing && snd.src && Math.abs(audioT() - t) > 0.3) audioStart();
