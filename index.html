@@ -259,7 +259,7 @@ function audioStart() {
     if (!snd.buf) { snd.buf = snd.ctx.createBuffer(2, snd.L.length, 44100); snd.buf.getChannelData(0).set(snd.L); snd.buf.getChannelData(1).set(snd.R); }
     audioStop();
     var s = snd.ctx.createBufferSource(); s.buffer = snd.buf; s.loop = true; s.loopStart = LOOP_FROM; s.loopEnd = DUR;
-    var gn = snd.ctx.createGain(); gn.gain.value = 1; s.connect(gn); gn.connect(snd.ctx.destination);
+    var gn = snd.ctx.createGain(); gn.gain.value = 1.8; s.connect(gn); gn.connect(snd.ctx.destination);
     snd.at = nowT(); snd.ctxAt = snd.ctx.currentTime; s.start(0, snd.at); snd.src = s;
   } catch (e) { }
 }
