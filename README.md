@@ -1,5 +1,6 @@
 # Lonley Christmas by DLJ
 
-A pixel-art rooftop scene drawn by real Python (`scene.py`, `ascii.py`, `sound.py`) running live in your browser with Pyodide. The code is shown beside the scene, and the line being executed is highlighted.
+A pixel-art rooftop scene drawn by Python (`scene.py`, `ascii.py`, `sound.py`), shown with the code beside it.
 
-Open the site, press **Play**. First visit downloads about 9 MB of Python runtime; later visits load it from the browser cache.
+- `index.html` - the fast page: plays the pre-rendered scene as a normal video (works on any phone and any connection, with a smaller "data saver" version for slow networks). The code is shown beside it and the lines that drew the current frame are highlighted.
+- `live.html` - the same scene, but the real Python runs in your browser (Pyodide). Needs about 9 MB of downloads from `runtime/` on the first visit.
