@@ -286,7 +286,7 @@ function nowT() {
   return r;
 }
 function pump() {
-  if (st.busy || !st.ascii || !st.scene) return;
+  if (st.busy || st.compiling || !st.ascii || !st.scene) return;
   var tgt = Math.floor(nowT() * FPS) % TOTAL, want = -1, k;
   if (!cache[tgt]) want = tgt;
   else { for (k = 1; k < TOTAL; k++) { var j = (tgt + k) % TOTAL; if (!cache[j]) { want = j; break; } } }
@@ -305,7 +305,7 @@ function onMsg(ev) {
     st.wavUrl = URL.createObjectURL(new Blob([m.data], { type: 'audio/wav' })); audio.src = st.wavUrl; st.sound = true; audio.pause();
   }
   else if (m.t === 'compiled') {
-    st[m.which] = true; cmd(m.which, 'ok', (m.ms / 1000).toFixed(2) + ' s');
+    st.compiling = false; st[m.which] = true; cmd(m.which, 'ok', (m.ms / 1000).toFixed(2) + ' s');
     log('✓ ' + m.which + '.py  ' + (m.ms / 1000).toFixed(2) + ' s · ' + m.lines.length + ' lines ran', 'o');
     if (m.which === 'ascii') { cmd('scene', 'run', 'running…'); compileNext('scene'); }
     else if (m.which === 'scene') { if (!st.init) { st.init = true; cmd('sound', 'run', 'running…'); compileNext('sound'); } else setBusy(false); ready(); }
@@ -316,7 +316,7 @@ function onMsg(ev) {
     if (!cache[m.i]) { cache[m.i] = { d: m.data, l: m.lines }; cachedCount++; } lastMs = m.ms; st.errRun = 0; st.lost = 0; pump();
   }
   else if (m.t === 'error') {
-    log('✗ ' + m.which + '\n' + m.msg, 'e'); st.busy = false;
+    log('✗ ' + m.which + '\n' + m.msg, 'e'); st.busy = false; if (m.which !== 'frame') st.compiling = false;
     if (m.which === 'frame') {
       st.errRun = (st.errRun || 0) + 1;
       if (st.errRun >= 6) { st.scene = false; stopPlayback(); cmd('scene', 'err', 'failed'); }
@@ -328,11 +328,11 @@ function onMsg(ev) {
 function stopPlayback() { if (st.playing) st.tAt = nowT(); st.playing = false; audio.pause(); syncPlay(); }
 function compileNext(which) {
   var code = which === 'scene' ? toScene(SRC['scene.py']) : which === 'ascii' ? toAscii(SRC['ascii.py']) : toSound(SRC['sound.py']);
-  worker.postMessage({ t: 'compile', which: which, code: code, tail: AMAP.tail, fd: AMAP.fd });
+  st.compiling = true; st.reqAt = 0; worker.postMessage({ t: 'compile', which: which, code: code, tail: AMAP.tail, fd: AMAP.fd });
 }
 function compileAll() { stopPlayback(); st.tAt = 0; gen++; cache = new Array(TOTAL); cachedCount = 0; drawnIdx = -1; st.ascii = st.scene = st.sound = false; st.busy = false; setBusy(true); log('$ python3 ascii.py && python3 scene.py && python3 sound.py', 'p'); cmd('ascii', 'run', 'running…'); cmd('scene', '', 'waiting'); cmd('sound', '', 'waiting'); compileNext('ascii'); }
 function ready() {
-  $('bPlay').disabled = !st.scene; $('bRst').disabled = !st.scene;
+  var all = st.scene && st.ascii && st.sound; $('bPlay').disabled = !all; $('bRst').disabled = !all;
   if (st.resume && st.scene && st.ascii && st.sound) { var r = st.resume; st.resume = null; st.tAt = r.t; log('python restarted, playback continues', 'o'); if (r.was) play(); }
 }
 function restartWorker(why) {
@@ -340,7 +340,7 @@ function restartWorker(why) {
   log('python stopped (' + why + '), restarting it ...', 'e');
   var keep = st.playing ? nowT() : st.tAt, was = st.playing;
   try { worker.terminate(); } catch (e) {}
-  st.boot = false; st.busy = false; st.init = false; st.lost = 0; st.errRun = 0;
+  st.boot = false; st.busy = false; st.compiling = false; st.init = false; st.lost = 0; st.errRun = 0;
   st.resume = { t: keep, was: was }; stopPlayback();
   setTimeout(function () { st.restarting = false; newWorker(); worker.postMessage({ t: 'boot', font: FONT_B64, files: RTFILES }); }, 50);
 }
@@ -406,8 +406,8 @@ function tick() {
     if (show_ >= 0 && show_ !== drawnIdx) drawCells(cache[show_].d), drawnIdx = show_;
     if (drawnIdx >= 0 && drawnIdx !== lastHl && now - lastHlAt > 350 && !edit) { var ls = linesFor(cache[drawnIdx].l, cur); setRan(ls); lastHl = drawnIdx; lastHlAt = now; if (needScroll && ls.length) { needScroll = false; var first = Math.min.apply(null, ls); if (rows[first - 1]) $('code').scrollTop = Math.max(0, rows[first - 1].offsetTop - 80); } }
     $('progBar').style.width = (t / DUR * 100) + '%';
-    $('stat').textContent = t.toFixed(1) + ' s · frame ' + Math.max(drawnIdx, 0) + ' · drawn ' + cachedCount + '/' + TOTAL + ' · ' + Math.round(lastMs) + ' ms each';
-    if (st.busy && st.reqAt && now - st.reqAt > 3000) { st.busy = false; st.reqAt = 0; st.lost = (st.lost || 0) + 1; log('a frame took too long, retrying (' + st.lost + ')', 'e'); if (st.lost >= 2) restartWorker('not answering'); }
+    if (!st.sound) $('stat').textContent = 'making the sound first (slow on phones), then you can press Play ...'; else $('stat').textContent = t.toFixed(1) + ' s · frame ' + Math.max(drawnIdx, 0) + ' · drawn ' + cachedCount + '/' + TOTAL + ' · ' + Math.round(lastMs) + ' ms each';
+    if (st.busy && !st.compiling && st.reqAt && now - st.reqAt > 9000) { st.busy = false; st.reqAt = 0; st.lost = (st.lost || 0) + 1; log('a frame took too long, retrying (' + st.lost + ')', 'e'); if (st.lost >= 2) restartWorker('not answering'); }
     pump();
   }
   requestAnimationFrame(tick);
