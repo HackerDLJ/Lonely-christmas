@@ -104,8 +104,8 @@ header .lnk+.lnk{margin-left:8px}
       <button class="sm" id="bRst" disabled>Restart</button>
       <span id="stat" class="mono">starting …</span>
       <span class="sp"></span>
-      <button class="sm" id="bMus" title="Background music">♪ Music on</button>
-      <button class="sm" id="bFs" title="Full screen">⛶ Full screen</button>
+      <button class="sm" id="bMus" title="Music on / off" aria-label="Music">♪</button>
+      <button class="sm" id="bFs" title="Full screen" aria-label="Full screen">⛶</button>
     </div>
   </section>
   <section id="right">
@@ -250,6 +250,7 @@ function nowT() {
 var snd = { ready: false, L: null, R: null, events: [], always: [], ctx: null, buf: null, src: null, at: 0, ctxAt: 0, ms: 0 };
 var musicOn = !saver, bg = new Audio(); bg.loop = true; bg.volume = 0.20; bg.preload = 'none';
 var bgSet = false;
+function musicBtn() { $('bMus').textContent = '♪'; $('bMus').style.opacity = musicOn ? 1 : 0.4; $('bMus').setAttribute('aria-label', musicOn ? 'Music on' : 'Music off'); }
 function audioStart() {
   if (!snd.ready || !st.playing) return;
   try {
@@ -275,10 +276,10 @@ function play() {
 function restart() { st.tAt = 0; st.t0 = performance.now(); if (!st.playing) st.playing = true; audioStart(); musicSync(); syncBtn(); }
 function syncBtn() { $('bPlay').textContent = st.playing ? 'Pause' : 'Play'; }
 $('bPlay').onclick = play; $('bRst').onclick = restart;
-$('bMus').textContent = musicOn ? '♪ Music on' : '♪ Music off';
-$('bMus').onclick = function () { musicOn = !musicOn; $('bMus').textContent = musicOn ? '♪ Music on' : '♪ Music off'; musicSync(); };
+musicBtn();
+$('bMus').onclick = function () { musicOn = !musicOn; musicBtn(); musicSync(); };
 $('cv').onclick = function () { if (window.matchMedia && matchMedia('(pointer:coarse)').matches) return; play(); };
-function toggleFs() { var on = document.body.classList.toggle('full'); $('bFs').textContent = on ? 'Exit full screen' : '⛶ Full screen'; }
+function toggleFs() { var on = document.body.classList.toggle('full'); $('bFs').textContent = on ? '✕' : '⛶'; }
 $('bFs').onclick = toggleFs; $('cv').ondblclick = toggleFs;
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('full')) toggleFs(); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden && st.playing) { if (snd.ctx && snd.ctx.state === 'suspended') snd.ctx.resume(); audioStart(); musicSync(); } });
